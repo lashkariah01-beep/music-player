@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fa">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>پخش‌کننده آهنگ — اسکن QR</title>
+<style>
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  .wrap{display:flex;align-items:center;justify-content:center;height:100%;background:linear-gradient(180deg,#0f172a,#020617);color:#fff;text-align:center;padding:20px}
+  .card{max-width:560px;width:100%;background:rgba(255,255,255,0.04);backdrop-filter:blur(6px);border-radius:12px;padding:24px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  h1{font-size:20px;margin:0 0 8px}
+  p{margin:0 0 16px;color:rgba(255,255,255,0.9)}
+  audio{width:100%;outline:none}
+  .overlay{
+    position:fixed;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg, rgba(0,0,0,0.25), rgba(0,0,0,0.35));
+    z-index:30;
+  }
+  .btn{
+    background:#10b981;border:none;color:#fff;padding:14px 22px;border-radius:10px;font-size:16px;cursor:pointer;
+    box-shadow:0 6px 18px rgba(16,185,129,0.18);
+  }
+  .hint{font-size:13px;color:rgba(255,255,255,0.8);margin-top:8px}
+  .small{font-size:12px;color:rgba(255,255,255,0.6);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" role="main" aria-live="polite">
+    <h1>پخش آهنگ</h1>
+    <p>در حال تلاش برای پخش خودکار آهنگ... اگر مرورگر مانع شد، یک بار روی دکمه ضربه بزنید.</p>
+
+    <!-- === IMPORTANT: place the MP3 file in the same folder as this HTML and keep the filename identical === -->
+    <audio id="player" controls preload="auto" playsinline>
+      <source src="Omid Nasri _ Agar Khane Ra (320).mp3" type="audio/mpeg">
+      مرورگر شما از پخش این فایل پشتیبانی نمی‌کند.
+    </audio>
+
+    <div class="small">اگر می‌خواهید لینک مستقیم به جای فایل محلی استفاده شود، نام فایل را با URL جایگزین کنید.</div>
+  </div>
+</div>
+
+<!-- Overlay fallback button: a single tap will start playback (counts as user interaction on mobile) -->
+<div id="overlay" class="overlay" style="display:none;">
+  <div style="text-align:center">
+    <button id="playBtn" class="btn">برای پخش ضربه بزن</button>
+    <div class="hint">این یک لمس کوچک کافی است تا پخش شروع شود و دیگر نیازی به کلیک دوباره نخواهد بود.</div>
+  </div>
+</div>
+
+<script>
+  const audio = document.getElementById('player');
+  const overlay = document.getElementById('overlay');
+  const playBtn = document.getElementById('playBtn');
+
+  // Try autoplay on load
+  window.addEventListener('load', async () => {
+    try {
+      // Some browsers allow autoplay if audio is muted, but we want sound.
+      // Try directly — many browsers will reject this and throw.
+      await audio.play();
+      // If succeeded, hide overlay if visible
+      overlay.style.display = 'none';
+    } catch (err) {
+      // Autoplay blocked — show fallback overlay that asks for one tap
+      overlay.style.display = 'flex';
+      // Optionally you can try to play muted to "prime" the audio, then unmute on interaction.
+      try {
+        audio.muted = true;
+        await audio.play();
+        // pause immediately to avoid silent play in some browsers
+        audio.pause();
+        audio.muted = false;
+      } catch(e) {
+        // ignore
+      }
+    }
+  });
+
+  // When user taps the button (counts as interaction) — play and hide overlay
+  playBtn.addEventListener('click', async () => {
+    try {
+      await audio.play();
+    } catch(e) {
+      // if still blocked, try unmuting trick
+      audio.muted = false;
+      await audio.play().catch(()=>{});
+    }
+    overlay.style.display = 'none';
+  });
+
+  // also allow tapping anywhere on the overlay to start (more invisible UX)
+  overlay.addEventListener('click', async (ev) => {
+    // ignore clicks on the button itself (handled above)
+    if (ev.target === overlay) {
+      try{ await audio.play(); } catch(e){ }
+      overlay.style.display = 'none';
+    }
+  });
+</script>
+</body>
+</html>
